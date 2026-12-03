@@ -1,6 +1,7 @@
 package vn.rikkei.libra.loan;
 
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +37,7 @@ public class LoanService {
         loan.setReaderEmail(req.readerEmail().trim().toLowerCase());
         LocalDate today = LocalDate.now();
         loan.setBorrowedAt(today);
-        loan.setDueDate(today.plusWeeks(LOAN_DAYS));
+        loan.setDueDate(today.plusDays(LOAN_DAYS));
         return LoanResponse.from(loanRepository.save(loan));
     }
 
@@ -48,7 +49,31 @@ public class LoanService {
         }
         loan.setReturnedAt(LocalDate.now());
         Book book = loan.getBook();
-        book.setAvailableCopies(book.getAvailableCopies() - 1);
+        book.setAvailableCopies(book.getAvailableCopies() + 1);
         return LoanResponse.from(loan);
+    }
+
+    public LoanResponse renew(Long loanId) {
+        Loan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lượt mượn id=" + loanId));
+        if (loan.getReturnedAt() != null) throw conflict("ALREADY_RETURNED", "Lượt mượn này đã trả sách");
+        if (loan.getDueDate().isBefore(LocalDate.now())) throw conflict("OVERDUE", "Lượt mượn đã quá hạn");
+        if (loan.getRenewCount() >= 2) throw conflict("RENEW_LIMIT", "Đã đạt giới hạn gia hạn");
+        loan.setDueDate(loan.getDueDate().plusDays(7));
+        loan.setRenewCount(loan.getRenewCount() + 1);
+        return LoanResponse.from(loan);
+    }
+
+    public List<ReaderLoanResponse> readerLoans(String email, String status) {
+        if (status != null && !List.of("ACTIVE", "OVERDUE", "RETURNED").contains(status))
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "status không hợp lệ");
+        LocalDate today = LocalDate.now();
+        return loanRepository.findByReaderEmailOrderByDueDateAscIdAsc(email.trim().toLowerCase()).stream()
+                .map(l -> ReaderLoanResponse.from(l, today))
+                .filter(r -> status == null || status.equals(r.status())).toList();
+    }
+
+    private BusinessException conflict(String code, String message) {
+        return new BusinessException(HttpStatus.CONFLICT, code, message);
     }
 }
