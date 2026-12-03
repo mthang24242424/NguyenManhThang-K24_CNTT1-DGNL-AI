@@ -1,9 +1,9 @@
 # Bài làm Applied AI
 
-Họ tên:
-Mã sinh viên:
-Lớp:
-Repository:
+Họ tên: Nguyễn Mạnh Thắng
+Mã sinh viên: 
+Lớp:CNTT1
+Repository: https://github.com/mthang24242424/NguyenManhThang-K24_CNTT1-DGNL-AI
 Công cụ AI đã dùng (ví dụ ChatGPT, Gemini, Claude, Copilot): ChatGPT (Codex)
 
 ## 1. Nhật ký dùng AI (Mục 4.4 – tối thiểu 5 dòng, mỗi dòng đủ 4 cột)
